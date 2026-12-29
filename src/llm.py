@@ -31,6 +31,11 @@ class LLMError(Exception):
     pass
 
 
+class ModelChanged(LLMError):
+    """The model became unavailable mid-conversation and the client moved to the next
+    one: start the conversation again (a model cannot continue another's reasoning)."""
+
+
 class LLMAuthError(LLMError):
     """The API key is missing, invalid or not allowed: retrying cannot help."""
 
@@ -62,7 +67,8 @@ def parse_json(text: str) -> dict | list:
 class GeminiClient:
     def __init__(self, models: list[str], api_key: str | None = None,
                  temperature: float = 0.2, min_interval_seconds: float = 4.0,
-                 max_retries: int = 4, timeout: int = 90, max_timeouts_per_model: int = 2):
+                 max_retries: int = 4, timeout: int = 90, max_timeouts_per_model: int = 2,
+                 max_rate_limit_wait: float | None = None):
         self.api_key = api_key or os.environ.get("GEMINI_API_KEY")
         if not self.api_key:
             raise LLMAuthError(
@@ -79,6 +85,7 @@ class GeminiClient:
         self.max_retries = max_retries
         self.timeout = timeout
         self.max_timeouts = max_timeouts_per_model
+        self.max_rate_limit_wait = MAX_RATE_LIMIT_WAIT if max_rate_limit_wait is None else max_rate_limit_wait
         self._last_call = 0.0
         self.calls = 0
         # Token use per model, from Gemini's usageMetadata: {model: {requests, input, output}}
@@ -109,6 +116,25 @@ class GeminiClient:
                 log.warning("Malformed JSON from %s (%s); retrying once", self.model, exc)
                 text = self._post(body)
                 return parse_json(text)
+
+    def generate_content(self, contents: list[dict], system: str, tools: list[dict],
+                         allow_tools: bool = True) -> dict:
+        """One turn of a conversation with tools (src/agent.py). Returns the model's message
+        exactly as received: its parts carry signatures that Gemini needs back unchanged."""
+        body = {"contents": contents, "systemInstruction": {"parts": [{"text": system}]},
+                "tools": [{"functionDeclarations": tools}],
+                "toolConfig": {"functionCallingConfig": {"mode": "AUTO" if allow_tools else "NONE"}}}
+        for _ in range(2):  # one retry for an empty or malformed answer
+            try:
+                payload = self._post_raw(body)
+            except _ModelUnavailable as exc:
+                self.exhausted.add(self.model)
+                self._next_model(str(exc))
+                raise ModelChanged(f"now using {self.model}") from exc
+            content = (payload.get("candidates") or [{}])[0].get("content") or {}
+            if content.get("parts"):
+                return content
+        raise LLMError("Gemini returned an empty answer")
 
     def prefer_first(self) -> None:
         """Go back to the first (preferred) model, e.g. before each write-up, so
@@ -163,6 +189,9 @@ class GeminiClient:
         self.model = rest[0]
 
     def _post(self, body: dict) -> str:
+        return self._extract_text(self._post_raw(body))
+
+    def _post_raw(self, body: dict) -> dict:
         url = f"{API_ROOT}/models/{self.model}:generateContent"
         timeouts = 0
         for attempt in range(1, self.max_retries + 1):
@@ -187,7 +216,7 @@ class GeminiClient:
             if resp.status_code == 200:
                 payload = resp.json()
                 self._record_usage(payload)
-                return self._extract_text(payload)
+                return payload
             if resp.status_code == 404 or (
                 resp.status_code in (400, 403) and "model" in resp.text.lower()
                 and ("not found" in resp.text.lower() or "not available" in resp.text.lower()
@@ -211,7 +240,7 @@ class GeminiClient:
                     raise _ModelUnavailable(f"HTTP {resp.status_code} {timeouts}x (overloaded)")
             # 429 (rate limit) and transient 5xx: back off and retry
             delay = _retry_delay(resp)
-            if resp.status_code == 429 and delay is not None and delay > MAX_RATE_LIMIT_WAIT:
+            if resp.status_code == 429 and delay is not None and delay > self.max_rate_limit_wait:
                 # A wait of hours means the model's daily free quota is used up:
                 # move to the next model instead of stalling the run.
                 raise _ModelUnavailable(f"daily quota used up (retry in {delay / 3600:.0f}h)", lasting=True)

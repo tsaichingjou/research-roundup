@@ -40,6 +40,7 @@ sources.yaml ─► fetchers ─► SQLite ─► pre-filter ─► LLM screenin
 | `src/enrich.py` | Recovers missing abstracts from OpenAlex, publisher pages or the opening of the paper's text before papers are written off. |
 | `src/fulltext.py` | Finds and reads a paper's open full text (PDF or web page) for the write-ups. |
 | `src/quality.py` | LLM quality over time: benchmark regression check, number grounding of write-ups, monthly health report. |
+| `src/agent.py` | The research agent behind `POST /ask`: tool definitions, the loop, limits and the citation check (settings in `config/agent.yaml`). |
 | `src/analysis.py` | Pre-filter → batched screening → selection → deep analysis, all cached in SQLite. |
 | `src/issues.py` | Freezes the selection into a monthly issue with an editor's note; past issues never change. |
 | `src/site.py`, `templates/` | Builds the static site: one email-ready newsletter per issue and the interactive explorer. |

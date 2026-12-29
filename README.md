@@ -27,7 +27,7 @@ Full design notes, source by source, are in **[TECHNICAL.md](TECHNICAL.md)**.
 | Source configuration | `config/sources.yaml` (journals, NBER, IMF, BIS, Feds) and `config/institutions.yaml` (central banks) |
 | Data pipeline | `src/fetchers/`, `src/pipeline.py`, `src/enrich.py`, `src/storage.py` |
 | Analysis module | `src/analysis.py` and `src/prompts.py` (scoring, EM / DM / Transversal, selection, write-ups) |
-| Sample output demonstrating quality and reliability | The October 2026 issue (also in the repository at `docs/issues/2026-10.html`), its [quality report](https://github.com/tsaichingjou/research-roundup/issues/1), the classification check in `evaluation/report.txt`, and 100 automated tests |
+| Sample output demonstrating quality and reliability | The October 2026 issue (also in the repository at `docs/issues/2026-10.html`), its [quality report](https://github.com/tsaichingjou/research-roundup/issues/1), the classification check in `evaluation/report.txt`, and 117 automated tests |
 
 ## How it works
 
@@ -134,7 +134,7 @@ open site/index.html               # the dashboard (Windows: start site\index.ht
 ```
 
 A first run makes roughly 70–90 Gemini calls, within the free tier.
-The 100 tests run without network access or API keys:
+The 117 tests run without network access or API keys:
 `pip install -r requirements-dev.txt && python -m pytest -q`.
 
 **The API**: `docker compose up --build`, then open <http://localhost:8000/docs> to try
@@ -146,6 +146,25 @@ every endpoint in the browser. It reads the published database and cannot change
 | `GET /papers?topic=inflation&from_date=2026-12-01&market_focus=EM&limit=20` | Matching papers, newest first |
 | `GET /papers/{id}` | One paper with its abstract and, if selected, its write-up |
 | `GET /reports/latest` | The newest monthly newsletter |
+| `POST /ask` | An answer to a question in plain language, with sources and every step the agent took |
+
+**The research agent** (`POST /ask`, or `python main.py ask "Which recent papers study monetary
+policy in emerging markets?"`) needs `GEMINI_API_KEY` in `.env`. The monthly pipeline is a fixed
+sequence of steps; here the model decides them:
+
+```mermaid
+flowchart LR
+    Q["Question"] --> M["Gemini decides"]
+    M -- "asks for a tool" --> T["Our code checks the arguments<br/>and runs a read-only query"]
+    T -- "result" --> M
+    M -- "answers" --> C["Citations checked:<br/>only papers the tools returned"]
+    C --> A["Answer + sources + steps"]
+```
+
+- **Three tools**: `search_papers`, `get_paper`, `get_latest_report`. The model never writes SQL.
+- **Limits**: 6 model turns and 10 tool calls per question, 30 questions an hour.
+- **No invented sources**: an answer citing a paper no tool returned is sent back once; a
+  citation that is still unknown is removed and the answer is marked `grounded: false`.
 
 **The published image**: every change merged into `main` is tested, built, started once to
 check that it answers, and published to GitHub's registry for Intel and ARM machines:
@@ -194,10 +213,11 @@ own. Schedules, run modes and every command are in
 | `main.py` | Command-line entry point: `fetch`, `screen`, `publish`, `build` and the evaluation commands |
 | `src/` | The agent: `fetchers/` (RSS, Crossref, OpenAlex), `enrich.py` and `fulltext.py` (abstracts and full text), `analysis.py` (scoring, selection, write-ups), `quality.py` (LLM quality checks), `site.py` (newsletter and dashboard) |
 | `api/` | The read-only web API (FastAPI); its SQL is in `src/queries.py` |
+| `src/agent.py` | The research agent: tools, loop, limits and citation check |
 | `config/` | Sources, central banks, models, selection rules and site settings |
 | `templates/` | Newsletter and dashboard design |
 | `docs/` | The built website, as published on GitHub Pages |
 | `data/published.db` | The database behind the live site |
 | `evaluation/` | Classification agreement report, benchmark and monthly quality reports |
 | `.github/workflows/` | Daily and monthly runs, regression check, CI/CD (test, build, publish the image) |
-| `tests/` | 100 automated tests |
+| `tests/` | 117 automated tests |

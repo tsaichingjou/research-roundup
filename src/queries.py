@@ -1,4 +1,4 @@
-"""Read-only questions to the database, used by the API.
+"""Read-only questions to the database, used by the API and the agent.
 
 Storage (src/storage.py) belongs to the pipeline: opening it creates tables and
 runs migrations. A service that only answers questions must not change anything,
@@ -44,8 +44,9 @@ def status(conn: sqlite3.Connection) -> dict:
 
 
 def search_papers(conn: sqlite3.Connection, topic: str | None = None, from_date: str | None = None,
-                  market_focus: str | None = None, limit: int = 20) -> list[dict]:
-    """Newest first. `topic` is looked for in the title, the topic label and the abstract."""
+                  market_focus: str | None = None, limit: int = 20,
+                  sort: str = "newest") -> list[dict]:
+    """`sort` is "newest" or "score" (most relevant first). `topic` is looked for in the title, the topic label and the abstract."""
     where, params = [], []
     if topic:
         # % and _ are wildcards in LIKE: escape them so they are searched for literally.
@@ -58,9 +59,10 @@ def search_papers(conn: sqlite3.Connection, topic: str | None = None, from_date:
     if market_focus:
         where.append("s.market_focus = ?")
         params.append(market_focus)
+    order = {"newest": "date DESC, s.score DESC", "score": "s.score DESC, date DESC"}[sort]
     sql = f"""SELECT {PAPER_COLUMNS} FROM papers p LEFT JOIN screening s ON s.uid = p.uid
               {'WHERE ' + ' AND '.join(where) if where else ''}
-              ORDER BY date DESC, s.score DESC, p.uid LIMIT ?"""
+              ORDER BY {order}, p.uid LIMIT ?"""
     return [_paper(r) for r in conn.execute(sql, (*params, limit))]
 
 

@@ -1,0 +1,8 @@
+# The research agent behind `POST /ask` and `python main.py ask` (src/agent.py).
+models:                       # tried in order when one is overloaded or out of quota
+  - gemini-3.6-flash
+  - gemini-3.5-flash-lite
+  - gemini-3.8-flash
+max_steps: 6                  # model turns per question; in the last one it must answer
+max_tool_calls: 10            # searches and look-ups per question
+timeout_seconds: 45           # per model call: someone is waiting

@@ -15,6 +15,7 @@ Usage
     python main.py evaluate [--rerun]     # compare LLM classification with your labels
     python main.py publish                # analyse, freeze this month's issue and build the site
     python main.py publish --rewrite      # same, regenerating this month's write-ups
+    python main.py ask "question"         # ask the research agent about the published papers
     python main.py build                  # rebuild the site (docs/) from the database, no LLM calls
 """
 
@@ -182,10 +183,28 @@ def main() -> int:
                        help="Regenerate the write-ups of this month's selected papers")
     p_pub.add_argument("--month", help="Issue month YYYY-MM (default: the month that just ended)")
     sub.add_parser("build", help="Rebuild the static site from the database")
+    p_ask = sub.add_parser("ask", help="Ask the research agent a question about the published papers")
+    p_ask.add_argument("question")
 
     args = parser.parse_args()
     load_dotenv(ROOT / ".env")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)-7s %(message)s")
+
+    if args.command == "ask":          # before Storage: the agent only ever reads the database
+        from src import agent
+        try:
+            res = agent.ask(args.question, ROOT / os.environ.get("RR_DATABASE_PATH", "data/published.db"))
+        except LLMError as exc:
+            print(f"ERROR: {exc}")
+            return 1
+        print("\nWhat the agent did")
+        for i, c in enumerate(res["tool_calls"], 1):
+            print(f"  {i}. {c['tool']}({', '.join(f'{k}={v!r}' for k, v in c['arguments'].items())}) -> {c['result']}")
+        print(f"\n{res['answer']}\n")
+        for s in res["sources"]:
+            print(f"  [{s['number']}] {s['title']} ({s['source']}) {s['url']}")
+        print(f"\n{res['model']}, {res['tokens']:,} tokens" + ("" if res["grounded"] else " | WARNING: unknown citation removed"))
+        return 0
 
     config = load_config(args.config)
     # The scheduled GitHub Actions runs use their own database and site folder
