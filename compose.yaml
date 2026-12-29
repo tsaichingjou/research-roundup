@@ -1,0 +1,15 @@
+# `docker compose up --build` starts the API on http://localhost:8000/docs
+services:
+  api:
+    build: .
+    image: research-roundup
+    # Same image as the pipeline, different start command. 0.0.0.0: accept
+    # connections from outside the container, not only from inside it.
+    entrypoint: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    command: []
+    environment:
+      RR_DATABASE_PATH: data/published.db
+    ports:
+      - "127.0.0.1:8000:8000"      # only this computer can reach it
+    volumes:
+      - ./data:/app/data:ro        # read-only: the API never changes the data

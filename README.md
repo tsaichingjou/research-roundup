@@ -25,7 +25,7 @@ Full design notes, source by source, are in **[TECHNICAL.md](TECHNICAL.md)**.
 | Source configuration | `config/sources.yaml` (journals, NBER, IMF, BIS, Feds) and `config/institutions.yaml` (central banks) |
 | Data pipeline | `src/fetchers/`, `src/pipeline.py`, `src/enrich.py`, `src/storage.py` |
 | Analysis module | `src/analysis.py` and `src/prompts.py` (scoring, EM / DM / Transversal, selection, write-ups) |
-| Sample output demonstrating quality and reliability | The October 2026 issue (also in the repository at `docs/issues/2026-10.html`), its [quality report](https://github.com/tsaichingjou/research-roundup/issues/1), the classification check in `evaluation/report.txt`, and 87 automated tests |
+| Sample output demonstrating quality and reliability | The October 2026 issue (also in the repository at `docs/issues/2026-10.html`), its [quality report](https://github.com/tsaichingjou/research-roundup/issues/1), the classification check in `evaluation/report.txt`, and 100 automated tests |
 
 ## How it works
 
@@ -132,8 +132,18 @@ open site/index.html               # the dashboard (Windows: start site\index.ht
 ```
 
 A first run makes roughly 70–90 Gemini calls, within the free tier.
-The 87 tests run without network access or API keys:
+The 100 tests run without network access or API keys:
 `pip install -r requirements-dev.txt && python -m pytest -q`.
+
+**The API**: `docker compose up --build`, then open <http://localhost:8000/docs> to try
+every endpoint in the browser. It reads the published database and cannot change it.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /health` | Whether the database is reachable, and when papers were last fetched |
+| `GET /papers?topic=inflation&from_date=2026-12-01&market_focus=EM&limit=20` | Matching papers, newest first |
+| `GET /papers/{id}` | One paper with its abstract and, if selected, its write-up |
+| `GET /reports/latest` | The newest monthly newsletter |
 
 **With Docker** (no Python set-up needed): the image holds the code and its
 dependencies; the database, the built site and the API key stay outside it.
@@ -177,10 +187,11 @@ own. Schedules, run modes and every command are in
 |---|---|
 | `main.py` | Command-line entry point: `fetch`, `screen`, `publish`, `build` and the evaluation commands |
 | `src/` | The agent: `fetchers/` (RSS, Crossref, OpenAlex), `enrich.py` and `fulltext.py` (abstracts and full text), `analysis.py` (scoring, selection, write-ups), `quality.py` (LLM quality checks), `site.py` (newsletter and dashboard) |
+| `api/` | The read-only web API (FastAPI); its SQL is in `src/queries.py` |
 | `config/` | Sources, central banks, models, selection rules and site settings |
 | `templates/` | Newsletter and dashboard design |
 | `docs/` | The built website, as published on GitHub Pages |
 | `data/published.db` | The database behind the live site |
 | `evaluation/` | Classification agreement report, benchmark and monthly quality reports |
 | `.github/workflows/` | Daily and monthly runs, regression check, tests |
-| `tests/` | 87 automated tests |
+| `tests/` | 100 automated tests |
