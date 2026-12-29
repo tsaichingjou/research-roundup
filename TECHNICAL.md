@@ -5,6 +5,9 @@ module does, how each source is read and where fallbacks were needed, how papers
 are scored, selected and written up, how the classification was evaluated, and
 how LLM quality is kept up.
 
+The project began as a technical assessment; "the brief" below means its
+requirements. The API, the research agent, Docker and CI/CD were added later.
+
 - [Architecture](#architecture)
 - [Running it yourself](#running-it-yourself)
 - [Deployment and scheduling](#deployment-and-scheduling)
@@ -476,10 +479,9 @@ emerging-markets paper swapped in when one qualifies but missed the cut. The
 "How it works" view states these rules, reading the thresholds from
 `config/analysis.yaml` so the explanation always matches the code.
 
-**Audience.** The site is prepared for Crédit Agricole CIB Global Market
-Research: a deep-green header and a "Prepared for…" line set in plain text.
-No logo or official branding is used, and every page states that it is a
-candidate assessment, not an official publication (`config/site.yaml`).
+**Audience.** Economists and market strategists. Every page states that this is
+an independent portfolio project and that its summaries are written by an LLM.
+A "Prepared for…" line can be switched on in `config/site.yaml`.
 
 Issues are frozen when published: remaking an issue (by the catch-up or a
 republish) replaces that issue only; other months' issues are never changed.
@@ -602,6 +604,8 @@ that crashes outright is reported by GitHub's own failed-workflow email.
 - ✅ Responsive, email-ready HTML newsletter and an interactive dashboard (papers, source coverage, how it works)
 - ✅ Daily screening and monthly publishing on GitHub Actions, deployed to GitHub Pages, with a catch-up safety net
 - ✅ Classification evaluation (two-model agreement) and automatic LLM quality monitoring
+- ✅ Read-only API (FastAPI) and a research agent with tool use, step limits and citation checks
+- ✅ Docker image, tested and published by CI/CD
 
 ## Next steps
 
