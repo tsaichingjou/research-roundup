@@ -62,6 +62,7 @@ def test_search_filters(papers):
     assert titles(market_focus="EM") == ["Inflation in Brazil"]
     assert titles(topic="inflation", from_date="2026-11-01") == ["Inflation in Brazil"]
     assert len(titles(limit=1)) == 1
+    assert titles(sort="score")[0] == "Inflation in Brazil"                         # the only scored paper
 
 
 def test_future_date_is_capped_at_the_day_first_seen(papers):

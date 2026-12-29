@@ -7,6 +7,9 @@ services:
     # connections from outside the container, not only from inside it.
     entrypoint: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
     command: []
+    env_file:
+      - path: .env                 # GEMINI_API_KEY for /ask; the rest works without it
+        required: false
     environment:
       RR_DATABASE_PATH: data/published.db
     ports:
