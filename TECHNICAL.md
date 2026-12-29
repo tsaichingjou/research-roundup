@@ -44,7 +44,7 @@ sources.yaml ─► fetchers ─► SQLite ─► pre-filter ─► LLM screenin
 | `src/issues.py` | Freezes the selection into a monthly issue with an editor's note; past issues never change. |
 | `src/site.py`, `templates/` | Builds the static site: one email-ready newsletter per issue and the interactive explorer. |
 | `config/site.yaml` | Site title, public URL (used for links inside the emailed newsletter), audience line. |
-| `.github/workflows/` | Daily screening and monthly publishing on GitHub Actions, deployment to GitHub Pages, tests on every push. |
+| `.github/workflows/` | Daily screening and monthly publishing on GitHub Actions, deployment to GitHub Pages, and CI/CD: tests, image build, start-up check and publishing. |
 | `main.py` | Command-line entry point. |
 | `tests/` | Unit tests using saved feed fixtures (no network needed). |
 
@@ -83,7 +83,9 @@ stopped and the latest output can be read straight from GitHub, and then deploys
 `docs/` to GitHub Pages. Scores accumulate during the month, so the monthly run
 only selects and writes up. Runs never overlap (a concurrency group), and the
 scheduled jobs use their own database and site folder so they cannot clash with
-a local copy. `tests.yml` runs the test suite on every push.
+a local copy. `cicd.yml` tests every pull request
+and every change to `main`, builds the Docker image, checks that the API in it starts and answers,
+and (on `main` only) publishes it to `ghcr.io/tsaichingjou/research-roundup`.
 
 Setting up a fork: add the repository secrets `GEMINI_API_KEY` (required) and
 `OPENALEX_API_KEY` (optional), set *Settings → Pages → Source* to

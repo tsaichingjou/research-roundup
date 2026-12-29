@@ -1,5 +1,7 @@
 # The Research Roundup
 
+[![CI/CD](https://github.com/tsaichingjou/research-roundup/actions/workflows/cicd.yml/badge.svg?branch=main)](https://github.com/tsaichingjou/research-roundup/actions/workflows/cicd.yml)
+
 An automated Python agent that monitors new economics research from leading
 journals, central banks and research institutions, and produces a monthly
 email-ready HTML newsletter of 5–8 curated papers, each with a summary, key
@@ -145,6 +147,10 @@ every endpoint in the browser. It reads the published database and cannot change
 | `GET /papers/{id}` | One paper with its abstract and, if selected, its write-up |
 | `GET /reports/latest` | The newest monthly newsletter |
 
+**The published image**: every change merged into `main` is tested, built, started once to
+check that it answers, and published to GitHub's registry for Intel and ARM machines:
+`docker pull ghcr.io/tsaichingjou/research-roundup:latest`.
+
 **With Docker** (no Python set-up needed): the image holds the code and its
 dependencies; the database, the built site and the API key stay outside it.
 
@@ -193,5 +199,5 @@ own. Schedules, run modes and every command are in
 | `docs/` | The built website, as published on GitHub Pages |
 | `data/published.db` | The database behind the live site |
 | `evaluation/` | Classification agreement report, benchmark and monthly quality reports |
-| `.github/workflows/` | Daily and monthly runs, regression check, tests |
+| `.github/workflows/` | Daily and monthly runs, regression check, CI/CD (test, build, publish the image) |
 | `tests/` | 100 automated tests |
