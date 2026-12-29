@@ -166,6 +166,7 @@ def test_enrichment_stops_using_openalex_after_quota(monkeypatch):
         raise FetchError("HTTP 403")
 
     monkeypatch.setattr(enrich, "download", fake)
+    monkeypatch.setattr(enrich.FullTextFinder, "find", lambda self, paper: None)   # no open full text
     e = enrich.Enricher({})
     for i in range(3):
         e.enrich({"uid": str(i), "title": "T", "url": f"https://doi.org/10.1/{i}"})

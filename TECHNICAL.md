@@ -63,7 +63,7 @@ open site/index.html               # the dashboard (Windows: start site\index.ht
 ```
 
 A full first run makes roughly 70–90 Gemini calls (scoring in batches of 8,
-then 5–8 write-ups), within the free tier. `python -m pytest -q` runs the test
+then 5–8 write-ups), within the free tier. `pip install -r requirements-dev.txt && python -m pytest -q` runs the test
 suite without network access or API keys.
 
 ## Deployment and scheduling
@@ -183,6 +183,7 @@ python main.py evaluate --rerun      # same, re-classifying the sample with the 
 python main.py agreement             # two-model agreement check -> evaluation/report.txt
 python main.py regression            # re-label the frozen benchmark with the current prompt and model
 python main.py quality-report        # monthly LLM health report for last month's issue
+pip install -r requirements-dev.txt     # test tools
 python -m pytest -q                  # run tests (no network or API key needed)
 ```
 

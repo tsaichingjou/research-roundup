@@ -48,6 +48,7 @@ def test_enricher_uses_openalex_then_landing_page(monkeypatch):
         "api.openalex.org/works": {"results": [{"title": "Something else", "abstract_inverted_index": inv}]},
         "bank.example/paper": f'<meta name="citation_abstract" content="{LONG}">'.encode(),
     }))
+    monkeypatch.setattr(enrich.FullTextFinder, "find", lambda self, paper: None)   # no open full text
     e = enrich.Enricher({"contact_email": "a@b.c"})
     assert e.enrich({"uid": "1", "title": "Spreads and Shocks", "url": "https://doi.org/10.1086/1"})[1] == "OpenAlex"
     # title search returns a different paper -> rejected, falls back to the landing page
@@ -66,6 +67,7 @@ def test_recovered_paper_is_screened_next_run(tmp_path, monkeypatch):
     inv = _inverted(LONG)
     monkeypatch.setattr(enrich, "download", _fake_download(
         {"works/doi:10.1086/9": {"title": "Spreads [EM] score=8", "abstract_inverted_index": inv}}))
+    monkeypatch.setattr(enrich.FullTextFinder, "find", lambda self, paper: None)   # no open full text
     summary = enrich.run_enrichment(store, {}, {**CFG, "enrichment": {}})
     assert summary["found"]["OpenAlex"] == 1
     assert store.get_screening() == {}                      # exclusion cleared
