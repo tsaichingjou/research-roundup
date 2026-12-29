@@ -132,7 +132,19 @@ open site/index.html               # the dashboard (Windows: start site\index.ht
 ```
 
 A first run makes roughly 70–90 Gemini calls, within the free tier.
-`python -m pytest -q` runs the 81 tests without network access or API keys.
+The 87 tests run without network access or API keys:
+`pip install -r requirements-dev.txt && python -m pytest -q`.
+
+**With Docker** (no Python set-up needed): the image holds the code and its
+dependencies; the database, the built site and the API key stay outside it.
+
+```bash
+docker build -t research-roundup .
+docker run --rm -v "$PWD/data:/app/data" -e RR_DATABASE_PATH=data/published.db \
+  research-roundup show --limit 5                      # read the published database
+docker run --rm --env-file .env -v "$PWD/data:/app/data" -v "$PWD/site:/app/site" \
+  research-roundup publish                             # any main.py command works the same way
+```
 
 **Deployed, as here** (GitHub Actions + GitHub Pages): fork the repository, add
 the secret `GEMINI_API_KEY` under *Settings → Secrets and variables → Actions*,
@@ -171,4 +183,4 @@ own. Schedules, run modes and every command are in
 | `data/published.db` | The database behind the live site |
 | `evaluation/` | Classification agreement report, benchmark and monthly quality reports |
 | `.github/workflows/` | Daily and monthly runs, regression check, tests |
-| `tests/` | 81 automated tests |
+| `tests/` | 87 automated tests |

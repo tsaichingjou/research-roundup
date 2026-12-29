@@ -1,0 +1,3 @@
+# Everything the app needs, plus the tools only developers and CI need.
+-r requirements.txt
+pytest>=8.0

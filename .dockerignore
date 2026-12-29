@@ -1,0 +1,20 @@
+# Secrets: passed in when the container starts, never stored in the image
+.env
+.env.*
+
+# Data and generated output: mounted as volumes
+data/
+output/
+site/
+docs/
+
+# Not needed to run the app
+.git/
+.github/
+.venv/
+tests/
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+.DS_Store
+*.md
